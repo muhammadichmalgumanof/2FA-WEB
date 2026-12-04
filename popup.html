@@ -89,6 +89,27 @@
       <span id="touchid-on" hidden>Touch ID aktif. <a href="#" id="touchid-disable">Matikan</a></span>
     </p>
     <p><button id="setpass-open" type="button" hidden>Buat password cadangan</button></p>
+    <p><button id="backup-open" type="button">Backup &amp; pulihkan</button></p>
+  </section>
+
+  <section id="backup" hidden>
+    <h3>Backup &amp; pulihkan</h3>
+    <h4>Buat backup</h4>
+    <p class="hint">Semua akun disimpan ke satu file yang dikunci dengan password backup. File ini bisa dipulihkan di browser atau laptop lain.</p>
+    <p class="warn">Siapa pun yang memegang file ini dan tahu password backup-nya bisa membaca semua akun. Kalau password backup lupa, file ini tidak bisa dibuka.</p>
+    <form id="backup-form">
+      <input id="backup-pass" type="password" placeholder="Password backup (min. 12 karakter)" minlength="12" required autocomplete="new-password">
+      <input id="backup-pass2" type="password" placeholder="Ulangi password backup" required autocomplete="new-password">
+      <button>Download backup</button>
+    </form>
+    <h4>Pulihkan dari backup</h4>
+    <p class="hint">Akun dari file ditambahkan. Akun yang sudah ada dilewati.</p>
+    <form id="restore-form">
+      <input id="restore-file" type="file" accept=".json,application/json" required>
+      <input id="restore-pass" type="password" placeholder="Password backup" required autocomplete="off">
+      <button>Pulihkan</button>
+    </form>
+    <p><a href="#" id="backup-back" class="hint">Kembali ke daftar akun</a></p>
   </section>
   <script type="module" src="dist/popup.js"></script>
 </body>

@@ -1,8 +1,8 @@
 import { base32Decode, parseOtpauth, totp } from './totp.js';
 import { getPrf, registerTouchId } from './touchid.js';
 import {
-  addPassword, addTouchId, createVault, exportKey, importKey, removeTouchId, seal, setPassword, unlockWithPassword,
-  unlockWithRecovery, unlockWithTouchId, unseal, type Vault,
+  addPassword, addTouchId, BackupFormatError, createBackup, createVault, exportKey, importKey, openBackup,
+  removeTouchId, seal, setPassword, unlockWithPassword, unlockWithRecovery, unlockWithTouchId, unseal, type Vault,
 } from './vault.js';
 
 interface Account {
@@ -25,7 +25,18 @@ const listEl = el<HTMLUListElement>('list');
 const timerEl = el<HTMLSpanElement>('timer');
 const formEl = el<HTMLFormElement>('add');
 
-const SECTIONS = ['setup', 'recovery', 'unlock', 'reset', 'setpass', 'main'] as const;
+const SECTIONS = ['setup', 'recovery', 'unlock', 'reset', 'setpass', 'main', 'backup'] as const;
+
+/**
+ * The same page also runs in a normal tab, opened as popup.html#backup.
+ * The popup closes when a macOS file dialog takes focus, so backup and restore happen in the tab.
+ */
+const IN_BACKUP_TAB = location.hash === '#backup';
+
+/** The screen shown right after the vault opens. */
+function showHome(): void {
+  show(IN_BACKUP_TAB ? 'backup' : 'main');
+}
 
 /** Applies to new passwords only. Existing shorter passwords still open the vault. */
 const MIN_PASSWORD_LENGTH = 12;
@@ -53,7 +64,7 @@ async function saveAccounts(): Promise<void> {
 }
 
 /** Returns the new password when both fields match, otherwise alerts and returns null. */
-function readNewPassword(prefix: 'setup' | 'reset' | 'setpass'): string | null {
+function readNewPassword(prefix: 'setup' | 'reset' | 'setpass' | 'backup'): string | null {
   const pass = el<HTMLInputElement>(prefix + '-pass').value;
   /*
    * A stolen vault can be attacked offline, so PBKDF2 alone is not enough for short passwords.
@@ -115,7 +126,7 @@ async function init(): Promise<void> {
       const k = await importKey(session.key);
       await unlocked(k, await unseal(k, vault));
       if (typeof session.pendingRecovery === 'string') return showRecovery(session.pendingRecovery);
-      return show('main');
+      return showHome();
     } catch {
       await chrome.storage.session.remove('key');
     }
@@ -131,7 +142,7 @@ async function touchIdUnlock(fromButton: boolean): Promise<void> {
   try {
     const opened = await unlockWithTouchId(vault, await getPrf(vault.touchId.credId, vault.touchId.prfSalt));
     await unlocked(opened.key, opened.value);
-    show('main');
+    showHome();
   } catch (err) {
     if (fromButton) alert('Touch ID gagal: ' + (err as Error).message);
   }
@@ -252,7 +263,7 @@ el<HTMLFormElement>('unlock-form').onsubmit = async (e) => {
     const opened = await unlockWithPassword(passEl.value, vault);
     passEl.value = '';
     await unlocked(opened.key, opened.value);
-    show('main');
+    showHome();
   } catch {
     passEl.select();
     alert('Password salah.');
@@ -279,7 +290,7 @@ el<HTMLFormElement>('reset-form').onsubmit = async (e) => {
   (e.target as HTMLFormElement).reset();
   await unlocked(opened.key, opened.value);
   alert('Password baru sudah disimpan. Kode pemulihan Anda tetap sama.');
-  show('main');
+  showHome();
 };
 
 el<HTMLButtonElement>('lock').onclick = async () => {
@@ -308,6 +319,73 @@ formEl.onsubmit = async (e) => {
   }
   await addAccount({ name, secret });
   formEl.reset();
+};
+
+el<HTMLButtonElement>('backup-open').onclick = async () => {
+  if (IN_BACKUP_TAB) return show('backup');
+  await chrome.tabs.create({ url: chrome.runtime.getURL('popup.html#backup') });
+  window.close();
+};
+
+el('backup-back').onclick = (e) => { e.preventDefault(); show('main'); };
+
+el<HTMLFormElement>('backup-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const pass = readNewPassword('backup');
+  if (pass === null) return;
+  const backup = await createBackup(pass, accounts);
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `2fa-web-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  link.click();
+  /* The browser needs the URL until the download has started. */
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  (e.target as HTMLFormElement).reset();
+  alert(`Backup ${accounts.length} akun sudah di-download. Simpan file dan password backup-nya di tempat terpisah.`);
+};
+
+/** A restored file comes from outside. Only well-formed accounts with a valid base32 secret are accepted. */
+function isAccountList(value: unknown): value is Account[] {
+  return Array.isArray(value) && value.every((a) => {
+    if (typeof a?.name !== 'string' || typeof a?.secret !== 'string') return false;
+    try {
+      return base32Decode(a.secret).length > 0;
+    } catch {
+      return false;
+    }
+  });
+}
+
+el<HTMLFormElement>('restore-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const file = el<HTMLInputElement>('restore-file').files?.[0];
+  if (!file) return;
+  let restored: unknown;
+  try {
+    restored = await openBackup(el<HTMLInputElement>('restore-pass').value, JSON.parse(await file.text()));
+  } catch (err) {
+    if (err instanceof BackupFormatError) alert(err.message);
+    else if (err instanceof SyntaxError) alert('File ini bukan backup 2FA-WEB.');
+    else alert('Password backup salah.');
+    return;
+  }
+  if (!isAccountList(restored)) {
+    alert('Isi backup tidak valid.');
+    return;
+  }
+  const known = new Set(accounts.map((a) => a.name + '\n' + a.secret));
+  const added: Account[] = [];
+  for (const { name, secret } of restored) {
+    const id = name + '\n' + secret;
+    if (known.has(id)) continue;
+    known.add(id);
+    added.push({ name, secret });
+  }
+  accounts.push(...added);
+  await saveAccounts();
+  (e.target as HTMLFormElement).reset();
+  alert(`${added.length} akun dipulihkan. ${restored.length - added.length} akun sudah ada dan dilewati.`);
 };
 
 /** Minimal typing for the Shape Detection API, which the TypeScript DOM lib does not include yet. */

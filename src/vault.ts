@@ -192,6 +192,55 @@ export function removeTouchId(vault: Vault): Vault {
   return rest;
 }
 
+/**
+ * A backup file: the accounts sealed with a key from a backup password.
+ * It is independent of the vault, Touch ID and the extension ID, so it can be restored anywhere.
+ */
+export interface Backup {
+  format: '2fa-web-backup';
+  version: 1;
+  iterations: number;
+  salt: string;
+  iv: string;
+  data: string;
+}
+
+export async function createBackup(password: string, value: unknown): Promise<Backup> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveWrapKey(password, salt, ITERATIONS);
+  const data = new Uint8Array(await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(value))));
+  return { format: '2fa-web-backup', version: 1, iterations: ITERATIONS, salt: toB64(salt), iv: toB64(iv), data: toB64(data) };
+}
+
+/** Thrown when a file is not a usable backup. The message is shown to the user. */
+export class BackupFormatError extends Error {}
+
+/**
+ * Opens a backup file. The file comes from outside, so every field is checked before use.
+ * Throws BackupFormatError for a wrong file, and a plain Error for a wrong password.
+ */
+export async function openBackup(password: string, file: unknown): Promise<unknown> {
+  const b = file as Partial<Backup> | null;
+  const isText = (v: unknown) => typeof v === 'string' && v.length > 0;
+  if (!b || b.format !== '2fa-web-backup' || b.version !== 1 || !isText(b.salt) || !isText(b.iv) || !isText(b.data)
+    || typeof b.iterations !== 'number') {
+    throw new BackupFormatError('File ini bukan backup 2FA-WEB.');
+  }
+  /* Same downgrade guard as the vault: a low count would make the password easy to brute-force. */
+  if (b.iterations < ITERATIONS) throw new BackupFormatError('Backup ini memakai pengaturan enkripsi yang terlalu lemah.');
+  let salt, iv, data;
+  try {
+    [salt, iv, data] = [fromB64(b.salt!), fromB64(b.iv!), fromB64(b.data!)];
+  } catch {
+    throw new BackupFormatError('File backup rusak.');
+  }
+  const key = await deriveWrapKey(password, salt, b.iterations);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
 export async function exportKey(key: CryptoKey): Promise<string> {
   return toB64(new Uint8Array(await crypto.subtle.exportKey('raw', key)));
 }

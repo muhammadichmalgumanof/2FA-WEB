@@ -11,6 +11,7 @@ Kode dihitung dengan standar TOTP (RFC 6238: HMAC-SHA1, 6 digit, berganti tiap 3
 - Tampilkan kode 6 digit dan hitung mundur sampai kode berganti.
 - Klik kode untuk copy.
 - Hapus akun.
+- Backup semua akun ke file terenkripsi, dan pulihkan dari file itu.
 
 ## Build
 
@@ -76,6 +77,17 @@ Setiap kali password dibuat, baik di awal maupun sebagai password cadangan, exte
 
 Kalau lupa password, klik **Lupa password? Pakai kode pemulihan** di layar password. Masukkan kode itu dan password baru. Semua akun tetap ada, dan kode pemulihannya tetap sama. Besar-kecil huruf, strip, dan spasi diabaikan. Angka 0, 1, dan 8 dibaca sebagai huruf O, I, dan B.
 
+### Backup
+
+Klik **Backup & pulihkan** di bawah daftar akun. Halaman backup terbuka di tab baru, karena popup extension tertutup sendiri saat jendela pilih file macOS muncul.
+
+- **Buat backup:** isi password backup (minimal 12 karakter), lalu klik **Download backup**. File `2fa-web-backup-YYYY-MM-DD.json` berisi semua akun, dienkripsi AES-256-GCM dengan kunci dari password backup (PBKDF2-SHA256, 600.000 iterasi, salt acak).
+- **Pulihkan:** pilih file backup, isi password backup-nya, lalu klik **Pulihkan**. Akun yang belum ada ditambahkan, dan akun yang sudah ada dilewati.
+
+File backup tidak bergantung pada Touch ID, password vault, atau ID extension. Jadi file ini bisa dipulihkan di browser atau laptop lain, setelah extension di sana disetup. Isi file dicek sebelum dipakai: format, batas bawah iterasi, dan secret base32 yang valid.
+
+Simpan file backup dan password backup di tempat yang terpisah. Siapa pun yang memegang keduanya bisa membaca semua akun. Kalau password backup lupa, file itu tidak bisa dibuka.
+
 ### Touch ID
 
 Di layar pertama, klik **Pakai Touch ID**. Kalau sudah memakai password, klik **Aktifkan Touch ID** di bawah daftar akun. Saat jendela passkey muncul, klik **Save another way**, lalu pilih **Apple Passwords**. Tempelkan jari dua kali. Extension mengecek bahwa Touch ID selalu memberi kunci yang sama.
@@ -97,10 +109,9 @@ Batasan yang perlu diketahui:
 - Siapa pun yang memegang kode pemulihan bisa membuka semua akun dan mengganti password. Simpan kodenya serahasia password.
 - Selama terbuka, kunci ada di memori browser. Program jahat yang sudah menguasai komputer atau profil browser Anda tetap bisa membacanya. Klik **Kunci** kalau meninggalkan komputer.
 - Belum ada kunci otomatis setelah tidak dipakai beberapa lama.
-- Belum ada backup. Kalau extension dihapus, semua akun ikut hilang. Simpan secret key di tempat lain juga.
+- Backup tidak dibuat otomatis. Buat backup baru setiap kali menambah akun penting.
 
 ## Rencana
 
 - Kunci otomatis setelah tidak dipakai.
 - Ganti password.
-- Backup dan restore.

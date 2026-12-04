@@ -1,7 +1,7 @@
 // Run: npm test
 import assert from 'node:assert';
 import {
-  addPassword, addTouchId, createVault, exportKey, importKey, newRecoveryCode, normalizeRecoveryCode, removeTouchId, seal,
+  addPassword, addTouchId, BackupFormatError, createBackup, createVault, openBackup, exportKey, importKey, newRecoveryCode, normalizeRecoveryCode, removeTouchId, seal,
   setPassword, unlockWithPassword, unlockWithRecovery, unlockWithTouchId, unseal,
 } from '../dist/vault.js';
 
@@ -87,4 +87,21 @@ await assert.rejects(unlockWithPassword('rahasia123', downgraded), /minimum/);
 await assert.rejects(unlockWithRecovery(recoveryCode, downgraded), /minimum/);
 await assert.rejects(setPassword(downgraded, key, 'barubarubaru'), /minimum/);
 await assert.rejects(addPassword({ ...withTouch, iterations: 1 }, key, 'barubarubaru'), /minimum/);
+
+// Backup file: opens with its own password, independent of the vault.
+const backupFile = await createBackup('backuppassword', accounts);
+const backupJson = JSON.stringify(backupFile);
+assert.ok(!backupJson.includes('JBSWY3DPEHPK3PXP') && !backupJson.includes('backuppassword'));
+assert.deepEqual(await openBackup('backuppassword', JSON.parse(backupJson)), accounts);
+// Wrong password is a plain error. A wrong or weakened file is a BackupFormatError.
+await assert.rejects(openBackup('salahsalahsalah', backupFile), (e) => !(e instanceof BackupFormatError));
+for (const bad of [null, {}, { ...backupFile, format: 'x' }, { ...backupFile, version: 2 }, { ...backupFile, data: '' },
+  { ...backupFile, iterations: '600000' }, { ...backupFile, salt: '%%%' }]) {
+  await assert.rejects(openBackup('backuppassword', bad), BackupFormatError);
+}
+await assert.rejects(openBackup('backuppassword', { ...backupFile, iterations: 1 }), /lemah/);
+// Tampered data is rejected.
+const tamperedBytes = Buffer.from(backupFile.data, 'base64');
+tamperedBytes[0] ^= 1;
+await assert.rejects(openBackup('backuppassword', { ...backupFile, data: tamperedBytes.toString('base64') }));
 console.log('vault ok');
