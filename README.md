@@ -1,117 +1,180 @@
 # 2FA-WEB
 
-Browser extension (Chrome, Edge, Arc, dan browser lain berbasis Chromium) untuk menampilkan kode 2FA 6 digit, sama seperti Google Authenticator.
+**Kode 2FA seperti Google Authenticator, langsung di browser. Dibuka dengan Touch ID, dienkripsi, dan tidak pernah keluar dari laptop Anda.**
 
-Kode dihitung dengan standar TOTP (RFC 6238: HMAC-SHA1, 6 digit, berganti tiap 30 detik) memakai Web Crypto bawaan browser, tanpa library tambahan.
+![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
+![Runtime dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)
+![Network access](https://img.shields.io/badge/akses%20internet-tidak%20ada-brightgreen)
+![Platform](https://img.shields.io/badge/platform-macOS-lightgrey)
+
+Saat login butuh kode 2FA, Anda tidak perlu lagi mengambil HP. Klik ikon extension, tempel jari, lalu klik kodenya untuk copy.
+
+> **Saat ini baru untuk macOS.** Extension ini dibuat dan dites di Mac. Touch ID butuh Mac dengan Touch ID dan Apple Passwords. Windows dan Linux belum didukung.
+
+<p align="center">
+  <img src="docs/hero.png" alt="Tiga layar 2FA-WEB: kunci dengan Touch ID, daftar akun dengan kode 6 digit, dan halaman backup terenkripsi">
+</p>
+
+## Kenapa 2FA-WEB?
+
+- **Lebih cepat dari HP.** Kode ada di browser, satu klik untuk copy.
+- **Touch ID sungguhan.** Sidik jari ikut membuka enkripsi (WebAuthn PRF), bukan sekadar layar kunci.
+- **Data tetap di laptop Anda.** Tidak ada server, akun, atau sinkronisasi cloud. Extension ini tidak punya izin mengakses internet.
+- **Kompatibel dengan Google Authenticator.** Memakai standar TOTP (RFC 6238), jadi bisa dipakai di situs mana pun yang mendukung aplikasi authenticator.
+- **Kecil dan bisa diperiksa.** Sekitar 800 baris TypeScript, tanpa library saat dijalankan. Kriptografi memakai Web Crypto bawaan browser.
 
 ## Fitur
 
-- Scan QR code 2FA yang tampil di halaman yang sedang dibuka.
-- Tambah akun manual dengan nama dan secret key (base32).
-- Tampilkan kode 6 digit dan hitung mundur sampai kode berganti.
-- Klik kode untuk copy.
-- Hapus akun.
-- Backup semua akun ke file terenkripsi, dan pulihkan dari file itu.
+| Fitur | Keterangan |
+|---|---|
+| **Scan QR** | Baca QR code 2FA langsung dari halaman setup di tab yang sedang dibuka. |
+| **Input manual** | Tambah akun dengan nama dan secret key (base32). |
+| **Kode 6 digit** | Hitung mundur 30 detik. Klik kode untuk copy. |
+| **Touch ID** | Buka extension dengan sidik jari lewat passkey di Apple Passwords. |
+| **Password & kode pemulihan** | Cara membuka cadangan, dan jalan keluar kalau lupa password. |
+| **Backup terenkripsi** | Export semua akun ke satu file berpassword, dan pulihkan di laptop atau browser lain. |
+| **Kunci manual** | Tombol **Kunci** untuk mengunci sebelum meninggalkan laptop. |
 
-## Build
+## Mulai cepat
 
-Butuh Node.js.
+Butuh Mac, [Node.js](https://nodejs.org), dan browser berbasis Chromium (Dia, Chrome, Arc, Edge, Brave).
 
-```
+```bash
+git clone https://github.com/muhammadichmalgumanof/2FA-WEB.git
+cd 2FA-WEB
 npm install
 npm run build
 ```
 
-Hasil compile masuk ke folder `dist/`.
-
-## Pasang di browser
+Lalu pasang di browser:
 
 1. Buka `chrome://extensions`.
 2. Nyalakan **Developer mode**.
-3. Klik **Load unpacked**, lalu pilih folder repo ini (folder yang berisi `manifest.json`).
+3. Klik **Load unpacked**, lalu pilih folder `2FA-WEB`.
+4. Klik ikon puzzle di toolbar, lalu pin **Mini Authenticator**.
 
 ## Cara pakai
 
-1. Saat pertama kali membuka extension, klik **Pakai Touch ID** (lihat [Touch ID](#touch-id)), atau buat password.
-2. Di situs yang mau diberi 2FA, buka halaman setup 2FA sampai QR code-nya terlihat di layar.
-3. Klik ikon extension, lalu klik **Scan QR di halaman ini**. Akun langsung ditambahkan.
-4. Masukkan kode 6 digit yang muncul ke situs tersebut.
+### 1. Kunci extension
 
-Kalau scan tidak bisa, pilih opsi memasukkan key secara manual di situs itu (misalnya "can't scan QR code?"). Copy secret key-nya, lalu isi nama akun dan secret key di popup dan klik **Tambah**.
+Saat pertama kali dibuka, pilih cara membukanya:
 
-Scan QR memakai `BarcodeDetector` bawaan browser. API ini tersedia di Chrome versi macOS, ChromeOS, dan Android, tapi belum di Windows dan Linux. Hanya QR dengan pengaturan standar Google Authenticator yang didukung: SHA1, 6 digit, 30 detik.
+- **Pakai Touch ID (disarankan).** Saat jendela passkey muncul, klik **Save another way**, lalu pilih **Apple Passwords**. Tempel jari dua kali.
+- **Pakai password.** Minimal 12 karakter. Setelah itu muncul **kode pemulihan**. Catat dan simpan di luar browser.
 
-## Development
+Kalau mulai dengan Touch ID, tambahkan juga **password cadangan** lewat tombol di bawah daftar akun. Tanpa password cadangan, menghapus passkey "2FA-WEB" dari Apple Passwords berarti semua akun hilang.
 
-```
-npm run watch   # compile ulang otomatis setiap file di src/ berubah
-npm test        # compile, lalu tes kode TOTP (contoh RFC 6238) dan enkripsi
-```
+### 2. Tambah akun
 
-Setelah mengubah kode, klik tombol reload extension di `chrome://extensions`.
+1. Di situs yang mau diberi 2FA, buka halaman setup 2FA sampai QR code-nya terlihat.
+2. Klik ikon extension, lalu klik **Scan QR di halaman ini**.
+3. Masukkan kode 6 digit yang muncul ke situs itu untuk menyelesaikan setup.
 
-ID extension dikunci lewat field `key` di `manifest.json`, jadi selalu `fnbcfmaolmjgdhmholimgpfijjlchkho` di mana pun foldernya. Jangan ubah atau hapus field itu. Data akun dan passkey Touch ID terikat ke ID ini. Kalau ID berubah, extension terlihat seperti baru, dan akun lama tidak bisa diakses.
+Kalau scan tidak bisa, pilih opsi seperti "can't scan QR code?" di situs itu, lalu isi nama akun dan secret key secara manual.
 
-Struktur:
+### 3. Login sehari-hari
 
-- `src/totp.ts`: menghitung kode TOTP.
-- `src/vault.ts`: enkripsi data akun dengan password, kode pemulihan, dan Touch ID.
-- `src/touchid.ts`: mendaftarkan passkey Touch ID dan membaca hasil PRF-nya.
-- `src/popup.ts`: tampilan popup (Touch ID, password, daftar akun, tambah, hapus, copy, scan).
-- `popup.html`, `manifest.json`: halaman popup dan pengaturan extension (Manifest V3).
-- `test/totp.test.mjs`, `test/vault.test.mjs`: tes kode TOTP dan enkripsi.
+Klik ikon extension, lalu klik kode akun yang dibutuhkan untuk copy. Touch ID atau password diminta **sekali per sesi browser**. Setelah itu, membuka popup lagi tidak meminta apa-apa sampai browser ditutup atau Anda klik **Kunci**.
+
+### 4. Backup
+
+Klik **Backup & pulihkan** di bawah daftar akun. Halaman backup terbuka di tab baru.
+
+- **Buat backup:** isi password backup, lalu klik **Download backup**. Hasilnya file `2fa-web-backup-YYYY-MM-DD.json`.
+- **Pulihkan:** pilih file backup dan isi password-nya. Akun yang belum ada ditambahkan, dan akun yang sudah ada dilewati.
+
+Backup tidak dibuat otomatis. Buat backup baru setiap kali menambah akun penting, lalu simpan file dan password backup-nya di tempat yang terpisah.
 
 ## Keamanan
 
-Semua akun dienkripsi. Saat pertama kali membuka extension, Anda memilih cara membukanya: Touch ID, password, atau keduanya.
+### Cara membuka
 
-- Data akun dienkripsi AES-256-GCM dengan kunci data acak. IV baru dipakai setiap kali data disimpan.
-- Kunci data itu disimpan dalam bentuk terkunci, satu salinan untuk setiap cara membuka: Touch ID, password, dan kode pemulihan. Password dan kode pemulihan selalu dibuat bersamaan. Kunci pembungkusnya dibuat dengan PBKDF2-SHA256 (600.000 iterasi) dan salt acak, atau dari Touch ID (lihat di bawah).
-- Yang tersimpan di disk (`chrome.storage.local`) hanya data terenkripsi. Password, kode pemulihan, dan rahasia Touch ID tidak pernah disimpan.
-- Setelah dibuka, kunci enkripsi disimpan di `chrome.storage.session`. Penyimpanan ini hanya ada di memori dan hilang saat browser ditutup, jadi Touch ID atau password diminta sekali per sesi browser. Tombol **Kunci** menghapusnya lebih awal.
-- Akun dari versi lama yang masih tersimpan tanpa enkripsi otomatis dienkripsi saat pertama kali dikunci, lalu salinan tanpa enkripsinya dihapus.
+| Cara membuka | Kapan dibuat | Dipakai untuk |
+|---|---|---|
+| **Touch ID** | Saat setup, atau lewat **Aktifkan Touch ID** | Buka sehari-hari |
+| **Password** | Saat setup, atau lewat **Buat password cadangan** | Cadangan kalau Touch ID tidak bisa |
+| **Kode pemulihan** | Otomatis bersama password | Kalau lupa password: buka, lalu buat password baru |
 
-### Kode pemulihan
+Minimal harus ada satu dari Touch ID atau password. Touch ID tidak bisa dimatikan selama belum ada password.
 
-Setiap kali password dibuat, baik di awal maupun sebagai password cadangan, extension menampilkan **kode pemulihan** 32 karakter, misalnya `TFDG-E5NW-...`. Kode ini hanya ditampilkan sekali. Simpan di luar browser, misalnya dicatat di kertas.
+### Yang dipakai
 
-Kalau lupa password, klik **Lupa password? Pakai kode pemulihan** di layar password. Masukkan kode itu dan password baru. Semua akun tetap ada, dan kode pemulihannya tetap sama. Besar-kecil huruf, strip, dan spasi diabaikan. Angka 0, 1, dan 8 dibaca sebagai huruf O, I, dan B.
+| Bagian | Cara |
+|---|---|
+| Enkripsi data akun | AES-256-GCM, kunci data acak, IV baru setiap simpan |
+| Kunci dari password dan kode pemulihan | PBKDF2-SHA256, 600.000 iterasi, salt acak |
+| Kunci dari Touch ID | WebAuthn PRF (32 byte rahasia) lalu HKDF-SHA256 |
+| Kode pemulihan | 160 bit acak, ditulis sebagai 32 karakter base32 |
+| File backup | AES-256-GCM, kunci dari password backup (PBKDF2-SHA256, 600.000 iterasi) |
+| Kunci yang sedang terbuka | `chrome.storage.session`, hanya di memori, hilang saat browser ditutup |
 
-### Backup
+Yang tersimpan di disk (`chrome.storage.local`) hanya data terenkripsi. Password, kode pemulihan, dan rahasia Touch ID tidak pernah disimpan.
 
-Klik **Backup & pulihkan** di bawah daftar akun. Halaman backup terbuka di tab baru, karena popup extension tertutup sendiri saat jendela pilih file macOS muncul.
+### Yang dilindungi
 
-- **Buat backup:** isi password backup (minimal 12 karakter), lalu klik **Download backup**. File `2fa-web-backup-YYYY-MM-DD.json` berisi semua akun, dienkripsi AES-256-GCM dengan kunci dari password backup (PBKDF2-SHA256, 600.000 iterasi, salt acak).
-- **Pulihkan:** pilih file backup, isi password backup-nya, lalu klik **Pulihkan**. Akun yang belum ada ditambahkan, dan akun yang sudah ada dilewati.
+- **File profil browser yang dicuri**, misalnya dari backup Time Machine, hanya berisi data terenkripsi. Vault yang hanya memakai Touch ID tidak bisa ditebak, karena kuncinya 256 bit acak. Vault dengan password hanya sekuat password itu, karena itu panjang minimal 12 karakter.
+- **Isi vault yang diubah diam-diam** ditolak oleh tag AES-GCM. Vault atau file backup yang jumlah iterasinya diturunkan juga ditolak.
+- **Website dan extension lain** tidak bisa membaca data. Tidak ada content script, `host_permissions`, maupun `externally_connectable`.
+- **File backup palsu atau rusak** dicek dulu sebelum dipakai: format, iterasi, dan setiap secret harus base32 yang valid.
 
-File backup tidak bergantung pada Touch ID, password vault, atau ID extension. Jadi file ini bisa dipulihkan di browser atau laptop lain, setelah extension di sana disetup. Isi file dicek sebelum dipakai: format, batas bawah iterasi, dan secret base32 yang valid.
+### Yang tidak dilindungi
 
-Simpan file backup dan password backup di tempat yang terpisah. Siapa pun yang memegang keduanya bisa membaca semua akun. Kalau password backup lupa, file itu tidak bisa dibuka.
+- **Program jahat yang sudah menguasai Mac Anda.** Batasan ini berlaku untuk semua authenticator.
+- **Orang yang memakai laptop Anda saat extension sedang terbuka.** Klik **Kunci** sebelum meninggalkan laptop. Belum ada kunci otomatis.
+- **Kalau semua cara membuka hilang** (Touch ID, password, dan kode pemulihan) dan tidak ada backup, akun tidak bisa dipulihkan. Tidak ada server atau pintu belakang.
+- **Kode pemulihan yang di-copy** bisa tersimpan di riwayat clipboard manager, seperti Maccy atau Raycast. Hapus item itu dari riwayat setelah disimpan.
 
-### Touch ID
+## Kompatibilitas
 
-Di layar pertama, klik **Pakai Touch ID**. Kalau sudah memakai password, klik **Aktifkan Touch ID** di bawah daftar akun. Saat jendela passkey muncul, klik **Save another way**, lalu pilih **Apple Passwords**. Tempelkan jari dua kali. Extension mengecek bahwa Touch ID selalu memberi kunci yang sama.
+| Platform / fitur | Status |
+|---|---|
+| **Dia** di macOS | Dites, semua fitur berjalan, termasuk Touch ID dengan Apple Passwords |
+| **Chrome, Arc, Edge, Brave** di macOS | Seharusnya berjalan karena berbasis Chromium, tapi belum dites |
+| **Windows dan Linux** | Belum didukung. Touch ID dan scan QR tidak tersedia di sana, dan belum ada fitur yang dites di platform itu. |
+| **Touch ID** | Butuh Mac dengan Touch ID dan passkey di Apple Passwords. Passkey di profil browser ("Your Dia profile") tidak mendukung PRF dan akan ditolak. |
+| **Scan QR** | Memakai `BarcodeDetector` bawaan browser, yang tersedia di Chrome versi macOS. |
+| **Pengaturan 2FA** | SHA1, 6 digit, 30 detik, standar Google Authenticator dan hampir semua situs. QR dengan pengaturan lain ditolak. |
 
-Setelah itu, setiap kali popup dibuka dalam keadaan terkunci, Touch ID langsung diminta. Kalau ada password cadangan dan Touch ID dibatalkan, buka dengan password.
+## FAQ
 
-Kalau mulai dengan Touch ID saja, belum ada password dan kode pemulihan. Klik **Buat password cadangan** di bawah daftar akun untuk membuat password, sekaligus mendapat kode pemulihan. Selama belum ada password, Touch ID tidak bisa dimatikan.
+**Lupa password, bagaimana?**
+Di layar terkunci, klik **Lupa password? Pakai kode pemulihan**. Masukkan kode itu dan password baru. Semua akun tetap ada.
 
-Touch ID di sini benar-benar ikut mengenkripsi, bukan sekadar penjaga pintu. Passkey dengan ekstensi WebAuthn PRF memberi 32 byte rahasia. Rahasia itu, lewat HKDF-SHA256, mengunci salinan ketiga kunci data. Rahasia itu tidak pernah disimpan.
+**Pindah laptop atau browser, bagaimana?**
+Buat backup di laptop lama. Di laptop baru, pasang extension, setup Touch ID atau password, lalu pulihkan dari file backup.
 
-- Hanya bisa dengan passkey di **Apple Passwords** (iCloud Keychain). Passkey di "Your Dia profile" atau profil browser lain tidak mendukung PRF dan akan ditolak.
-- PRF dengan Apple Passwords sudah dicek berjalan dari halaman extension di Dia (Chromium 158) di macOS. Browser lain berbasis Chromium seharusnya sama, tapi belum dicoba.
-- Kalau passkey dihapus dari Apple Passwords, Touch ID berhenti bekerja. Password dan kode pemulihan tetap bisa dipakai, kalau sudah dibuat.
-- **Kalau hanya memakai Touch ID tanpa password cadangan, menghapus passkey "2FA-WEB" dari Apple Passwords berarti semua akun hilang.** Passkey ikut tersinkron di iCloud, jadi tetap aman kalau laptop rusak.
+**Kenapa harus pilih "Save another way" lalu Apple Passwords?**
+Hanya passkey di Apple Passwords yang mendukung WebAuthn PRF. PRF inilah yang membuat Touch ID benar-benar ikut membuka enkripsi. Passkey di profil browser tidak mendukungnya.
 
-Batasan yang perlu diketahui:
+**Kenapa backup dibuka di tab, bukan di popup?**
+Popup extension tertutup sendiri saat jendela pilih file atau simpan file macOS muncul.
 
-- **Kalau semua cara membuka hilang (Touch ID, password, dan kode pemulihan), semua akun tidak bisa dibuka lagi.** Tidak ada server atau pintu belakang untuk memulihkannya.
-- Siapa pun yang memegang kode pemulihan bisa membuka semua akun dan mengganti password. Simpan kodenya serahasia password.
-- Selama terbuka, kunci ada di memori browser. Program jahat yang sudah menguasai komputer atau profil browser Anda tetap bisa membacanya. Klik **Kunci** kalau meninggalkan komputer.
-- Belum ada kunci otomatis setelah tidak dipakai beberapa lama.
-- Backup tidak dibuat otomatis. Buat backup baru setiap kali menambah akun penting.
+**Apakah data dikirim ke mana-mana?**
+Tidak. Extension ini hanya punya izin `storage` dan `activeTab` (untuk screenshot tab saat scan QR). Tidak ada izin akses ke website mana pun.
+
+## Development
+
+```bash
+npm run watch   # compile ulang otomatis setiap file di src/ berubah
+npm test        # compile, lalu tes TOTP (contoh RFC 6238), enkripsi, dan backup
+```
+
+Setelah mengubah kode, klik reload di kartu extension di `chrome://extensions`.
+
+| File | Isi |
+|---|---|
+| `src/totp.ts` | Hitung kode TOTP dan baca QR `otpauth://` |
+| `src/vault.ts` | Enkripsi: vault, password, kode pemulihan, Touch ID, dan backup |
+| `src/touchid.ts` | Daftarkan passkey Touch ID dan baca hasil PRF-nya |
+| `src/popup.ts` | Semua layar popup dan halaman backup |
+| `popup.html`, `manifest.json` | Halaman popup dan pengaturan extension (Manifest V3) |
+| `test/*.test.mjs` | Tes TOTP, enkripsi, dan backup |
+
+> **Jangan ubah atau hapus field `key` di `manifest.json`.** Field ini mengunci ID extension ke `fnbcfmaolmjgdhmholimgpfijjlchkho`, di mana pun foldernya. Data akun dan passkey Touch ID terikat ke ID ini. Kalau ID berubah, extension terlihat seperti baru, dan akun lama tidak bisa diakses.
 
 ## Rencana
 
-- Kunci otomatis setelah tidak dipakai.
-- Ganti password.
+- Kunci otomatis setelah tidak dipakai beberapa lama.
+- Ganti password tanpa lewat kode pemulihan.
+- Dukungan Windows dan Linux: buka kunci dengan password saja, dan scan QR dengan library pengganti `BarcodeDetector`.
