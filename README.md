@@ -13,7 +13,7 @@ Saat login butuh kode 2FA, Anda tidak perlu lagi mengambil HP. Klik ikon extensi
 > **Saat ini baru untuk macOS.** Extension ini dibuat dan dites di Mac. Touch ID butuh Mac dengan Touch ID dan Apple Passwords. Windows dan Linux belum didukung.
 
 <p align="center">
-  <img src="docs/hero.png" alt="Tiga layar 2FA-WEB: kunci dengan Touch ID, daftar akun dengan kode 6 digit, dan halaman backup terenkripsi">
+  <img src="docs/hero.png" alt="Tiga layar 2FA-WEB: layar pertama dengan tombol Touch ID, daftar akun dengan kode 6 digit, dan tampilan yang sama di mode gelap">
 </p>
 
 ## Kenapa 2FA-WEB?
@@ -30,11 +30,12 @@ Saat login butuh kode 2FA, Anda tidak perlu lagi mengambil HP. Klik ikon extensi
 |---|---|
 | **Scan QR** | Baca QR code 2FA langsung dari halaman setup di tab yang sedang dibuka. |
 | **Input manual** | Tambah akun dengan nama dan secret key (base32). |
-| **Kode 6 digit** | Hitung mundur 30 detik. Klik kode untuk copy. |
+| **Kode 6 digit** | Bilah hitung mundur 30 detik, merah di 5 detik terakhir. Klik kartu akun untuk copy. |
 | **Touch ID** | Buka extension dengan sidik jari lewat passkey di Apple Passwords. |
 | **Password & kode pemulihan** | Cara membuka cadangan, dan jalan keluar kalau lupa password. |
 | **Backup terenkripsi** | Export semua akun ke satu file berpassword, dan pulihkan di laptop atau browser lain. |
 | **Kunci manual** | Tombol **Kunci** untuk mengunci sebelum meninggalkan laptop. |
+| **Mode gelap** | Tampilan terang atau gelap otomatis, mengikuti pengaturan macOS. |
 
 ## Mulai cepat
 
@@ -63,7 +64,7 @@ Saat pertama kali dibuka, pilih cara membukanya:
 - **Pakai Touch ID (disarankan).** Saat jendela passkey muncul, klik **Save another way**, lalu pilih **Apple Passwords**. Tempel jari dua kali.
 - **Pakai password.** Minimal 12 karakter. Setelah itu muncul **kode pemulihan**. Catat dan simpan di luar browser.
 
-Kalau mulai dengan Touch ID, tambahkan juga **password cadangan** lewat tombol di bawah daftar akun. Tanpa password cadangan, menghapus passkey "2FA-WEB" dari Apple Passwords berarti semua akun hilang.
+Kalau mulai dengan Touch ID, tambahkan juga **password cadangan** lewat **Pengaturan** di bawah daftar akun. Tanpa password cadangan, menghapus passkey "2FA-WEB" dari Apple Passwords berarti semua akun hilang.
 
 ### 2. Tambah akun
 
@@ -79,7 +80,7 @@ Klik ikon extension, lalu klik kode akun yang dibutuhkan untuk copy. Touch ID at
 
 ### 4. Backup
 
-Klik **Backup & pulihkan** di bawah daftar akun. Halaman backup terbuka di tab baru.
+Buka **Pengaturan** di bawah daftar akun, lalu klik **Backup & pulihkan**. Halaman backup terbuka di tab baru.
 
 - **Buat backup:** isi password backup, lalu klik **Download backup**. Hasilnya file `2fa-web-backup-YYYY-MM-DD.json`.
 - **Pulihkan:** pilih file backup dan isi password-nya. Akun yang belum ada ditambahkan, dan akun yang sudah ada dilewati.
@@ -92,8 +93,8 @@ Backup tidak dibuat otomatis. Buat backup baru setiap kali menambah akun penting
 
 | Cara membuka | Kapan dibuat | Dipakai untuk |
 |---|---|---|
-| **Touch ID** | Saat setup, atau lewat **Aktifkan Touch ID** | Buka sehari-hari |
-| **Password** | Saat setup, atau lewat **Buat password cadangan** | Cadangan kalau Touch ID tidak bisa |
+| **Touch ID** | Saat setup, atau lewat **Pengaturan** > Touch ID > **Aktifkan** | Buka sehari-hari |
+| **Password** | Saat setup, atau lewat **Pengaturan** > **Buat password cadangan** | Cadangan kalau Touch ID tidak bisa |
 | **Kode pemulihan** | Otomatis bersama password | Kalau lupa password: buka, lalu buat password baru |
 
 Minimal harus ada satu dari Touch ID atau password. Touch ID tidak bisa dimatikan selama belum ada password.
@@ -168,7 +169,8 @@ Setelah mengubah kode, klik reload di kartu extension di `chrome://extensions`.
 | `src/vault.ts` | Enkripsi: vault, password, kode pemulihan, Touch ID, dan backup |
 | `src/touchid.ts` | Daftarkan passkey Touch ID dan baca hasil PRF-nya |
 | `src/popup.ts` | Semua layar popup dan halaman backup |
-| `popup.html`, `manifest.json` | Halaman popup dan pengaturan extension (Manifest V3) |
+| `popup.html`, `popup.css` | Struktur dan tampilan popup (terang dan gelap) |
+| `manifest.json` | Pengaturan extension (Manifest V3) |
 | `test/*.test.mjs` | Tes TOTP, enkripsi, dan backup |
 
 > **Jangan ubah atau hapus field `key` di `manifest.json`.** Field ini mengunci ID extension ke `fnbcfmaolmjgdhmholimgpfijjlchkho`, di mana pun foldernya. Data akun dan passkey Touch ID terikat ke ID ini. Kalau ID berubah, extension terlihat seperti baru, dan akun lama tidak bisa diakses.

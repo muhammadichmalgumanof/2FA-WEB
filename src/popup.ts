@@ -32,6 +32,7 @@ const SECTIONS = ['setup', 'recovery', 'unlock', 'reset', 'setpass', 'main', 'ba
  * The popup closes when a macOS file dialog takes focus, so backup and restore happen in the tab.
  */
 const IN_BACKUP_TAB = location.hash === '#backup';
+document.body.classList.toggle('tab', IN_BACKUP_TAB);
 
 /** The screen shown right after the vault opens. */
 function showHome(): void {
@@ -81,31 +82,77 @@ function readNewPassword(prefix: 'setup' | 'reset' | 'setpass' | 'backup'): stri
   return pass;
 }
 
+const TRASH_ICON = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+  + 'stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+
+let toastTimer = 0;
+function toast(message: string): void {
+  const t = el('toast');
+  t.textContent = message;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1400);
+}
+
+/** Builds one account card. Every user-provided string goes in through textContent, never innerHTML. */
+function accountCard(acc: Account, index: number, code: string): HTMLLIElement {
+  const li = document.createElement('li');
+  li.title = 'Klik untuk copy';
+  li.innerHTML = '<div class="name"><span class="issuer"></span><span class="colon">:</span><span class="acct"></span></div>'
+    + '<div class="code"><span></span><span></span></div>'
+    + `<button class="del" type="button" title="Hapus akun">${TRASH_ICON}</button>`;
+  /*
+   * "Issuer:account" from a QR code is shown as two lines.
+   * The hidden colon keeps the full name in textContent, which tests and screen readers rely on.
+   */
+  const colon = acc.name.indexOf(':');
+  const [issuer, account] = colon > 0 ? [acc.name.slice(0, colon), acc.name.slice(colon + 1)] : [acc.name, ''];
+  (li.querySelector('.issuer') as HTMLElement).textContent = issuer;
+  (li.querySelector('.acct') as HTMLElement).textContent = account;
+  if (!account) (li.querySelector('.colon') as HTMLElement).remove();
+  const [first, second] = li.querySelectorAll<HTMLSpanElement>('.code span');
+  first.textContent = code.slice(0, 3);
+  second.textContent = code.slice(3);
+  li.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      toast(`Kode ${issuer} disalin`);
+    } catch {
+      toast('Gagal menyalin. Coba klik lagi.');
+    }
+  };
+  (li.querySelector('.del') as HTMLButtonElement).onclick = async (e) => {
+    e.stopPropagation();
+    if (!confirm(`Hapus akun "${acc.name}"?`)) return;
+    accounts.splice(index, 1);
+    await saveAccounts();
+    render();
+  };
+  return li;
+}
+
+/** The 30-second window last drawn, so a new code is rendered once per window and not on every tick. */
+let lastRenderedWindow = 0;
+
 async function render(): Promise<void> {
-  listEl.replaceChildren();
-  for (const [i, acc] of accounts.entries()) {
-    const code = await totp(acc.secret);
-    const li = document.createElement('li');
-    li.innerHTML = '<div><div class="name"></div><div class="code" title="Klik untuk copy"></div></div><button>Hapus</button>';
-    const codeEl = li.querySelector('.code') as HTMLDivElement;
-    (li.querySelector('.name') as HTMLDivElement).textContent = acc.name;
-    codeEl.textContent = code;
-    codeEl.onclick = () => navigator.clipboard.writeText(code);
-    (li.querySelector('button') as HTMLButtonElement).onclick = async () => {
-      if (!confirm(`Hapus akun "${acc.name}"?`)) return;
-      accounts.splice(i, 1);
-      await saveAccounts();
-      render();
-    };
-    listEl.append(li);
-  }
+  lastRenderedWindow = Math.floor(Date.now() / 1000 / 30);
+  const cards = await Promise.all(accounts.map(async (acc, i) => accountCard(acc, i, await totp(acc.secret))));
+  listEl.replaceChildren(...cards);
+  el('empty').hidden = accounts.length > 0;
+  tick();
 }
 
 function tick(): void {
   if (!key) return;
-  const left = 30 - (Math.floor(Date.now() / 1000) % 30);
+  const now = Date.now() / 1000;
+  const left = 30 - (Math.floor(now) % 30);
   timerEl.textContent = `Kode baru dalam ${left} detik`;
-  if (left === 30) render();
+  const progress = el('progress');
+  progress.style.width = `${(left / 30) * 100}%`;
+  const urgent = left <= 5;
+  progress.classList.toggle('urgent', urgent);
+  for (const c of listEl.querySelectorAll('.code')) c.classList.toggle('urgent', urgent);
+  if (lastRenderedWindow !== Math.floor(now / 30)) render();
 }
 
 /** Keeps the opened key for this browser session. The caller decides which screen comes next. */

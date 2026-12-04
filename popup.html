@@ -2,26 +2,22 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <style>
-    body { font-family: system-ui, sans-serif; width: 280px; margin: 12px; }
-    li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #ddd; }
-    ul { list-style: none; padding: 0; margin: 0 0 12px; }
-    .code { font: 600 20px monospace; cursor: pointer; }
-    .name, .hint { font-size: 12px; color: #555; }
-    .warn { font-size: 12px; color: #a40000; }
-    form { display: grid; gap: 6px; }
-    #timer { font-size: 12px; color: #888; }
-    .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-  </style>
+  <title>2FA-WEB</title>
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body>
+<main>
   <section id="setup" hidden>
-    <h3>Kunci 2FA-WEB</h3>
-    <p class="hint">Semua secret key dienkripsi. Pilih cara membukanya.</p>
-    <p><button id="setup-touchid" type="button">Pakai Touch ID</button></p>
+    <div class="hero-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+    <h1 class="center">Selamat datang di 2FA-WEB</h1>
+    <p class="hint center">Semua secret key dienkripsi di laptop ini. Pilih cara membukanya.</p>
+    <button id="setup-touchid" type="button" class="primary block big">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v4"/><path d="M8 13a4 4 0 0 1 8 0v2a8 8 0 0 1-1 4"/><path d="M5 12a7 7 0 0 1 14 0v1"/><path d="M8 17c.6 1.4.8 2.6 1 4"/><path d="M4 16v-3"/></svg>
+      Pakai Touch ID
+    </button>
     <p class="hint">Saat jendela passkey muncul, klik <b>Save another way</b>, lalu pilih <b>Apple Passwords</b>.</p>
-    <p class="warn">Tanpa password cadangan, semua akun hilang kalau passkey "2FA-WEB" terhapus dari Apple Passwords. Password cadangan bisa dibuat nanti di daftar akun.</p>
-    <p class="name">atau pakai password:</p>
+    <p class="callout warn">Tanpa password cadangan, semua akun hilang kalau passkey "2FA-WEB" terhapus dari Apple Passwords. Password cadangan bisa dibuat nanti di Pengaturan.</p>
+    <div class="divider">atau pakai password</div>
     <form id="setup-form">
       <input id="setup-pass" type="password" placeholder="Password (min. 12 karakter)" minlength="12" required autocomplete="new-password">
       <input id="setup-pass2" type="password" placeholder="Ulangi password" required autocomplete="new-password">
@@ -30,87 +26,118 @@
   </section>
 
   <section id="recovery" hidden>
-    <h3>Simpan kode pemulihan</h3>
+    <h1>Simpan kode pemulihan</h1>
     <p class="hint">Kalau lupa password, kode ini satu-satunya cara membuka akun Anda. Kode hanya ditampilkan sekali.</p>
-    <p id="recovery-code" class="code" style="font-size:15px"></p>
-    <button id="recovery-copy" type="button">Copy kode</button>
-    <p class="warn">Simpan di tempat aman di luar browser ini, misalnya dicatat di kertas. Kalau password dan kode ini sama-sama hilang, semua akun tidak bisa dibuka lagi.</p>
-    <label class="hint"><input id="recovery-saved" type="checkbox"> Saya sudah menyimpan kode ini</label>
-    <p><button id="recovery-done" type="button" disabled>Lanjut</button></p>
+    <p id="recovery-code" class="code-box"></p>
+    <button id="recovery-copy" type="button" class="block">Copy kode</button>
+    <p class="callout danger">Simpan di tempat aman di luar browser ini, misalnya dicatat di kertas. Kalau password dan kode ini sama-sama hilang, semua akun tidak bisa dibuka lagi.</p>
+    <label class="check"><input id="recovery-saved" type="checkbox"> Saya sudah menyimpan kode ini</label>
+    <button id="recovery-done" type="button" class="primary block" disabled>Lanjut</button>
   </section>
 
   <section id="unlock" hidden>
-    <h3>Buka 2FA-WEB</h3>
-    <p><button id="touchid-unlock" type="button" hidden>Buka dengan Touch ID</button></p>
+    <div class="hero-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+    <h1 class="center">2FA-WEB terkunci</h1>
+    <button id="touchid-unlock" type="button" class="primary block big" hidden>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v4"/><path d="M8 13a4 4 0 0 1 8 0v2a8 8 0 0 1-1 4"/><path d="M5 12a7 7 0 0 1 14 0v1"/><path d="M8 17c.6 1.4.8 2.6 1 4"/><path d="M4 16v-3"/></svg>
+      Buka dengan Touch ID
+    </button>
     <div id="unlock-pass-area">
       <form id="unlock-form">
         <input id="unlock-pass" type="password" placeholder="Password" required autocomplete="current-password">
-        <button>Buka</button>
+        <button>Buka dengan password</button>
       </form>
-      <p><a href="#" id="forgot" class="hint">Lupa password? Pakai kode pemulihan</a></p>
+      <p class="center" style="margin-top:10px"><a href="#" id="forgot" class="hint">Lupa password? Pakai kode pemulihan</a></p>
     </div>
-    <p id="unlock-touch-only" class="hint" hidden>Belum ada password cadangan, jadi hanya bisa dibuka dengan Touch ID.</p>
-  </section>
-
-  <section id="setpass" hidden>
-    <h3>Buat password cadangan</h3>
-    <p class="hint">Dipakai kalau Touch ID tidak bisa. Setelah ini Anda juga mendapat kode pemulihan.</p>
-    <form id="setpass-form">
-      <input id="setpass-pass" type="password" placeholder="Password (min. 12 karakter)" minlength="12" required autocomplete="new-password">
-      <input id="setpass-pass2" type="password" placeholder="Ulangi password" required autocomplete="new-password">
-      <button>Simpan password</button>
-    </form>
-    <p><a href="#" id="setpass-back" class="hint">Batal</a></p>
+    <p id="unlock-touch-only" class="hint center" hidden>Belum ada password cadangan, jadi hanya bisa dibuka dengan Touch ID.</p>
   </section>
 
   <section id="reset" hidden>
-    <h3>Pakai kode pemulihan</h3>
+    <h1>Pakai kode pemulihan</h1>
     <form id="reset-form">
       <input id="reset-code" placeholder="Kode pemulihan" required autocomplete="off">
       <input id="reset-pass" type="password" placeholder="Password baru (min. 12 karakter)" minlength="12" required autocomplete="new-password">
       <input id="reset-pass2" type="password" placeholder="Ulangi password baru" required autocomplete="new-password">
-      <button>Buka dan ganti password</button>
+      <button class="primary">Buka dan ganti password</button>
     </form>
-    <p><a href="#" id="reset-back" class="hint">Kembali</a></p>
+    <p><a href="#" id="reset-back" class="hint">‹ Kembali</a></p>
+  </section>
+
+  <section id="setpass" hidden>
+    <h1>Buat password cadangan</h1>
+    <p class="hint">Dipakai kalau Touch ID tidak bisa. Setelah ini Anda juga mendapat kode pemulihan.</p>
+    <form id="setpass-form">
+      <input id="setpass-pass" type="password" placeholder="Password (min. 12 karakter)" minlength="12" required autocomplete="new-password">
+      <input id="setpass-pass2" type="password" placeholder="Ulangi password" required autocomplete="new-password">
+      <button class="primary">Simpan password</button>
+    </form>
+    <p><a href="#" id="setpass-back" class="hint">‹ Batal</a></p>
   </section>
 
   <section id="main" hidden>
-    <div class="bar"><span id="timer"></span><button id="lock" type="button">Kunci</button></div>
+    <div>
+      <div class="bar">
+        <div class="brand">
+          <span class="logo"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span>
+          2FA-WEB
+        </div>
+        <button id="lock" type="button" class="ghost" title="Kunci">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Kunci
+        </button>
+      </div>
+      <div class="countdown"><div id="progress"></div></div>
+      <div id="timer"></div>
+    </div>
     <ul id="list"></ul>
-    <button id="scan" type="button">Scan QR di halaman ini</button>
-    <p class="name">atau isi manual:</p>
-    <form id="add">
-      <input id="name" placeholder="Nama akun" required>
-      <input id="secret" placeholder="Secret key (base32)" required autocomplete="off">
-      <button>Tambah</button>
-    </form>
-    <p class="hint">
-      <button id="touchid-enable" type="button" hidden>Aktifkan Touch ID</button>
-      <span id="touchid-on" hidden>Touch ID aktif. <a href="#" id="touchid-disable">Matikan</a></span>
-    </p>
-    <p><button id="setpass-open" type="button" hidden>Buat password cadangan</button></p>
-    <p><button id="backup-open" type="button">Backup &amp; pulihkan</button></p>
+    <p id="empty" class="empty" hidden>Belum ada akun.<br>Buka halaman setup 2FA sebuah situs, lalu klik <b>Scan QR</b>.</p>
+    <button id="scan" type="button" class="primary block">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v1M14 20h1M18 18h3v3"/></svg>
+      Scan QR di halaman ini
+    </button>
+    <details id="manual">
+      <summary>Tambah manual</summary>
+      <form id="add">
+        <input id="name" placeholder="Nama akun, misal GitHub" required>
+        <input id="secret" placeholder="Secret key (base32)" required autocomplete="off">
+        <button>Tambah</button>
+      </form>
+    </details>
+    <details id="settings">
+      <summary>Pengaturan</summary>
+      <div class="settings">
+        <div class="row">
+          <span>Touch ID</span>
+          <button id="touchid-enable" type="button" hidden>Aktifkan</button>
+          <span id="touchid-on" class="hint" hidden>Aktif <a href="#" id="touchid-disable">Matikan</a></span>
+        </div>
+        <button id="setpass-open" type="button" class="block" hidden>Buat password cadangan</button>
+        <button id="backup-open" type="button" class="block">Backup &amp; pulihkan</button>
+      </div>
+    </details>
   </section>
 
   <section id="backup" hidden>
-    <h3>Backup &amp; pulihkan</h3>
-    <h4>Buat backup</h4>
+    <h1>Backup &amp; pulihkan</h1>
+    <h2>Buat backup</h2>
     <p class="hint">Semua akun disimpan ke satu file yang dikunci dengan password backup. File ini bisa dipulihkan di browser atau laptop lain.</p>
-    <p class="warn">Siapa pun yang memegang file ini dan tahu password backup-nya bisa membaca semua akun. Kalau password backup lupa, file ini tidak bisa dibuka.</p>
+    <p class="callout warn">Siapa pun yang memegang file ini dan tahu password backup-nya bisa membaca semua akun. Kalau password backup lupa, file ini tidak bisa dibuka.</p>
     <form id="backup-form">
       <input id="backup-pass" type="password" placeholder="Password backup (min. 12 karakter)" minlength="12" required autocomplete="new-password">
       <input id="backup-pass2" type="password" placeholder="Ulangi password backup" required autocomplete="new-password">
-      <button>Download backup</button>
+      <button class="primary">Download backup</button>
     </form>
-    <h4>Pulihkan dari backup</h4>
+    <h2>Pulihkan dari backup</h2>
     <p class="hint">Akun dari file ditambahkan. Akun yang sudah ada dilewati.</p>
     <form id="restore-form">
       <input id="restore-file" type="file" accept=".json,application/json" required>
       <input id="restore-pass" type="password" placeholder="Password backup" required autocomplete="off">
       <button>Pulihkan</button>
     </form>
-    <p><a href="#" id="backup-back" class="hint">Kembali ke daftar akun</a></p>
+    <p><a href="#" id="backup-back" class="hint">‹ Kembali ke daftar akun</a></p>
   </section>
-  <script type="module" src="dist/popup.js"></script>
+</main>
+<div id="toast"></div>
+<script type="module" src="dist/popup.js"></script>
 </body>
 </html>
