@@ -31,6 +31,7 @@ Hasil compile masuk ke folder `dist/`.
 
 ## Cara pakai
 
+1. Saat pertama kali membuka extension, buat password. Password ini diminta lagi setiap kali browser dibuka ulang.
 1. Di situs yang mau diberi 2FA, buka halaman setup 2FA sampai QR code-nya terlihat di layar.
 2. Klik ikon extension, lalu klik **Scan QR di halaman ini**. Akun langsung ditambahkan.
 3. Masukkan kode 6 digit yang muncul ke situs tersebut.
@@ -51,17 +52,37 @@ Setelah mengubah kode, klik tombol reload extension di `chrome://extensions`.
 Struktur:
 
 - `src/totp.ts`: menghitung kode TOTP.
-- `src/popup.ts`: tampilan popup (daftar akun, tambah, hapus, copy).
+- `src/vault.ts`: enkripsi data akun dengan password.
+- `src/popup.ts`: tampilan popup (password, daftar akun, tambah, hapus, copy, scan).
 - `popup.html`, `manifest.json`: halaman popup dan pengaturan extension (Manifest V3).
-- `test/totp.test.mjs`: tes kode TOTP.
+- `test/totp.test.mjs`, `test/vault.test.mjs`: tes kode TOTP dan enkripsi.
 
 ## Keamanan
 
-Secret key disimpan tanpa enkripsi di `chrome.storage.local`. Siapa pun yang bisa membuka profil browser ini bisa membacanya. Jangan dipakai untuk akun penting sebelum fitur enkripsi ditambahkan.
+Semua akun dienkripsi dengan password yang Anda buat saat pertama kali membuka extension:
 
-Belum ada backup. Kalau extension dihapus, semua akun ikut hilang. Simpan secret key di tempat lain juga.
+- Data akun dienkripsi AES-256-GCM dengan kunci data acak. IV baru dipakai setiap kali data disimpan.
+- Kunci data itu disimpan dua kali dalam bentuk terkunci: sekali dengan password, sekali dengan kode pemulihan. Kunci pembungkusnya dibuat dengan PBKDF2-SHA256 (600.000 iterasi) dan salt acak.
+- Yang tersimpan di disk (`chrome.storage.local`) hanya data terenkripsi. Password dan kode pemulihan tidak pernah disimpan.
+- Setelah dibuka, kunci enkripsi disimpan di `chrome.storage.session`. Penyimpanan ini hanya ada di memori dan hilang saat browser ditutup, jadi password diminta sekali per sesi browser. Tombol **Kunci** menghapusnya lebih awal.
+- Akun dari versi lama yang masih tersimpan tanpa enkripsi otomatis dienkripsi saat password dibuat, lalu salinan tanpa enkripsinya dihapus.
+
+### Kode pemulihan
+
+Setelah password dibuat, extension menampilkan **kode pemulihan** 32 karakter, misalnya `TFDG-E5NW-...`. Kode ini hanya ditampilkan sekali. Simpan di luar browser, misalnya dicatat di kertas.
+
+Kalau lupa password, klik **Lupa password? Pakai kode pemulihan** di layar password. Masukkan kode itu dan password baru. Semua akun tetap ada, dan kode pemulihannya tetap sama. Besar-kecil huruf, strip, dan spasi diabaikan. Angka 0, 1, dan 8 dibaca sebagai huruf O, I, dan B.
+
+Batasan yang perlu diketahui:
+
+- **Kalau password dan kode pemulihan sama-sama hilang, semua akun tidak bisa dibuka lagi.** Tidak ada server atau pintu belakang untuk memulihkannya.
+- Siapa pun yang memegang kode pemulihan bisa membuka semua akun dan mengganti password. Simpan kodenya serahasia password.
+- Selama terbuka, kunci ada di memori browser. Program jahat yang sudah menguasai komputer atau profil browser Anda tetap bisa membacanya. Klik **Kunci** kalau meninggalkan komputer.
+- Belum ada kunci otomatis setelah tidak dipakai beberapa lama.
+- Belum ada backup. Kalau extension dihapus, semua akun ikut hilang. Simpan secret key di tempat lain juga.
 
 ## Rencana
 
-- Enkripsi secret key dengan password.
+- Kunci otomatis setelah tidak dipakai.
+- Ganti password.
 - Backup dan restore.

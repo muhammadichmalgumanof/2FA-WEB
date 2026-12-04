@@ -7,21 +7,65 @@
     li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #ddd; }
     ul { list-style: none; padding: 0; margin: 0 0 12px; }
     .code { font: 600 20px monospace; cursor: pointer; }
-    .name { font-size: 12px; color: #555; }
+    .name, .hint { font-size: 12px; color: #555; }
+    .warn { font-size: 12px; color: #a40000; }
     form { display: grid; gap: 6px; }
-    #timer { font-size: 12px; color: #888; margin-bottom: 8px; }
+    #timer { font-size: 12px; color: #888; }
+    .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   </style>
 </head>
 <body>
-  <div id="timer"></div>
-  <ul id="list"></ul>
-  <button id="scan" type="button">Scan QR di halaman ini</button>
-  <p class="name">atau isi manual:</p>
-  <form id="add">
-    <input id="name" placeholder="Nama akun" required>
-    <input id="secret" placeholder="Secret key (base32)" required>
-    <button>Tambah</button>
-  </form>
+  <section id="setup" hidden>
+    <h3>Buat password</h3>
+    <p class="hint">Password ini mengenkripsi semua secret key. Diminta setiap kali browser dibuka.</p>
+    <form id="setup-form">
+      <input id="setup-pass" type="password" placeholder="Password (min. 8 karakter)" minlength="8" required autocomplete="new-password">
+      <input id="setup-pass2" type="password" placeholder="Ulangi password" required autocomplete="new-password">
+      <button>Simpan password</button>
+    </form>
+  </section>
+
+  <section id="recovery" hidden>
+    <h3>Simpan kode pemulihan</h3>
+    <p class="hint">Kalau lupa password, kode ini satu-satunya cara membuka akun Anda. Kode hanya ditampilkan sekali.</p>
+    <p id="recovery-code" class="code" style="font-size:15px"></p>
+    <button id="recovery-copy" type="button">Copy kode</button>
+    <p class="warn">Simpan di tempat aman di luar browser ini, misalnya dicatat di kertas. Kalau password dan kode ini sama-sama hilang, semua akun tidak bisa dibuka lagi.</p>
+    <label class="hint"><input id="recovery-saved" type="checkbox"> Saya sudah menyimpan kode ini</label>
+    <p><button id="recovery-done" type="button" disabled>Lanjut</button></p>
+  </section>
+
+  <section id="unlock" hidden>
+    <h3>Masukkan password</h3>
+    <form id="unlock-form">
+      <input id="unlock-pass" type="password" placeholder="Password" required autocomplete="current-password">
+      <button>Buka</button>
+    </form>
+    <p><a href="#" id="forgot" class="hint">Lupa password? Pakai kode pemulihan</a></p>
+  </section>
+
+  <section id="reset" hidden>
+    <h3>Pakai kode pemulihan</h3>
+    <form id="reset-form">
+      <input id="reset-code" placeholder="Kode pemulihan" required autocomplete="off">
+      <input id="reset-pass" type="password" placeholder="Password baru (min. 8 karakter)" minlength="8" required autocomplete="new-password">
+      <input id="reset-pass2" type="password" placeholder="Ulangi password baru" required autocomplete="new-password">
+      <button>Buka dan ganti password</button>
+    </form>
+    <p><a href="#" id="reset-back" class="hint">Kembali</a></p>
+  </section>
+
+  <section id="main" hidden>
+    <div class="bar"><span id="timer"></span><button id="lock" type="button">Kunci</button></div>
+    <ul id="list"></ul>
+    <button id="scan" type="button">Scan QR di halaman ini</button>
+    <p class="name">atau isi manual:</p>
+    <form id="add">
+      <input id="name" placeholder="Nama akun" required>
+      <input id="secret" placeholder="Secret key (base32)" required autocomplete="off">
+      <button>Tambah</button>
+    </form>
+  </section>
   <script type="module" src="dist/popup.js"></script>
 </body>
 </html>

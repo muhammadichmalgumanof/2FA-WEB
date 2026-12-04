@@ -5,7 +5,7 @@
   "scripts": {
     "build": "tsc",
     "watch": "tsc --watch",
-    "test": "tsc && node test/totp.test.mjs"
+    "test": "tsc && node test/totp.test.mjs && node test/vault.test.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.1.0",
