@@ -49,6 +49,8 @@ npm test        # compile, lalu tes kode TOTP (contoh RFC 6238) dan enkripsi
 
 Setelah mengubah kode, klik tombol reload extension di `chrome://extensions`.
 
+ID extension dikunci lewat field `key` di `manifest.json`, jadi selalu `fnbcfmaolmjgdhmholimgpfijjlchkho` di mana pun foldernya. Jangan ubah atau hapus field itu. Data akun dan passkey Touch ID terikat ke ID ini. Kalau ID berubah, extension terlihat seperti baru, dan akun lama tidak bisa diakses.
+
 Struktur:
 
 - `src/totp.ts`: menghitung kode TOTP.

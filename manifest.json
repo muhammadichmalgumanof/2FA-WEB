@@ -3,6 +3,12 @@
   "name": "Mini Authenticator",
   "version": "0.1.0",
   "description": "TOTP 2FA codes, Google Authenticator compatible.",
-  "permissions": ["storage", "activeTab"],
-  "action": { "default_popup": "popup.html" }
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7bEESXyeH0ck0m1p6BLb9BKzEWhlyhabAn5M8HQNZPUeuxqxpWfgn8oaHF8pGVyFRsvR4zkbgVdEsgLcU0krIEUliC75cLLLGnWbTX/uJaGgl+GF8HKu98LIzCEU4o009mR9l+sNUxjbHV3u7/SFr1SsLYoni1dMy9whDhp/i2yG8vzn8tpXHm5nMA+qa343mfm5SmU/DNPtVzQo2jsOXirUM5GkAcS/06dsaBNNEzzDW1yBWlAwVzUrulFHLC1qtHCX57jjQrKNgTFKyljhly0NlVzViozRLaObNuRtNIxnieh7oNTZZPuwzkhM+VyRYnBQGpGrwZrAWJsMhOnOuQIDAQAB",
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
 }

@@ -27,6 +27,9 @@ const formEl = el<HTMLFormElement>('add');
 
 const SECTIONS = ['setup', 'recovery', 'unlock', 'reset', 'setpass', 'main'] as const;
 
+/** Applies to new passwords only. Existing shorter passwords still open the vault. */
+const MIN_PASSWORD_LENGTH = 12;
+
 function show(section: typeof SECTIONS[number]): void {
   for (const id of SECTIONS) el(id).hidden = id !== section;
   const hasTouchId = !!vault?.touchId;
@@ -52,6 +55,14 @@ async function saveAccounts(): Promise<void> {
 /** Returns the new password when both fields match, otherwise alerts and returns null. */
 function readNewPassword(prefix: 'setup' | 'reset' | 'setpass'): string | null {
   const pass = el<HTMLInputElement>(prefix + '-pass').value;
+  /*
+   * A stolen vault can be attacked offline, so PBKDF2 alone is not enough for short passwords.
+   * The form also enforces this with minlength. This check covers any path around the form.
+   */
+  if (pass.length < MIN_PASSWORD_LENGTH) {
+    alert(`Password minimal ${MIN_PASSWORD_LENGTH} karakter.`);
+    return null;
+  }
   if (pass !== el<HTMLInputElement>(prefix + '-pass2').value) {
     alert('Password tidak sama.');
     return null;

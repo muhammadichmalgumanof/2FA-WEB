@@ -80,4 +80,11 @@ assert.deepEqual((await unlockWithRecovery(backup.recoveryCode, backup.vault)).v
 const off = removeTouchId(withTouch);
 assert.equal(off.touchId, undefined);
 assert.deepEqual((await unlockWithPassword('rahasia123', off)).value, accounts);
+
+// A vault whose iteration count was lowered on disk is refused, both to open and to take a new password.
+const downgraded = { ...vault, iterations: 1 };
+await assert.rejects(unlockWithPassword('rahasia123', downgraded), /minimum/);
+await assert.rejects(unlockWithRecovery(recoveryCode, downgraded), /minimum/);
+await assert.rejects(setPassword(downgraded, key, 'barubarubaru'), /minimum/);
+await assert.rejects(addPassword({ ...withTouch, iterations: 1 }, key, 'barubarubaru'), /minimum/);
 console.log('vault ok');

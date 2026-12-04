@@ -96,12 +96,20 @@ async function unwrapWith(kek: CryptoKey, w: { iv: string; data: string }): Prom
 }
 
 async function wrap(dataKey: CryptoKey, secret: string, iterations: number): Promise<Wrapped> {
+  if (iterations < ITERATIONS) throw new Error('Vault iteration count is below the minimum');
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const kek = await deriveWrapKey(secret, salt, iterations);
   return { salt: toB64(salt), ...await wrapWith(kek, dataKey) };
 }
 
+/**
+ * The iteration count comes from storage and is not covered by the AES-GCM tag.
+ * Without a floor, anyone able to edit the stored vault could lower it.
+ * The next password would then be wrapped with a weak key that is easy to brute-force offline.
+ * So wrap() refuses a low count too, even when the vault was opened another way, such as Touch ID.
+ */
 async function unwrap(w: Wrapped, secret: string, iterations: number): Promise<CryptoKey> {
+  if (iterations < ITERATIONS) throw new Error('Vault iteration count is below the minimum');
   return unwrapWith(await deriveWrapKey(secret, fromB64(w.salt), iterations), w);
 }
 
