@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Mini Authenticator",
+  "version": "0.1.0",
+  "description": "TOTP 2FA codes, Google Authenticator compatible.",
+  "permissions": ["storage"],
+  "action": { "default_popup": "popup.html" }
+}
