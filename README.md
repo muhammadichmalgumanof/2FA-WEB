@@ -1,3 +1,5 @@
+<p align="center"><img src="icons/icon128.png" width="96" alt="Logo 2FA-WEB"></p>
+
 # 2FA-WEB
 
 **Kode 2FA seperti Google Authenticator, langsung di browser. Dibuka dengan Touch ID, dienkripsi, dan tidak pernah keluar dari laptop Anda.**
@@ -53,7 +55,7 @@ Lalu pasang di browser:
 1. Buka `chrome://extensions`.
 2. Nyalakan **Developer mode**.
 3. Klik **Load unpacked**, lalu pilih folder `2FA-WEB`.
-4. Klik ikon puzzle di toolbar, lalu pin **Mini Authenticator**.
+4. Klik ikon puzzle di toolbar, lalu pin **2FA-WEB Authenticator**.
 
 ## Cara pakai
 
@@ -171,6 +173,7 @@ Setelah mengubah kode, klik reload di kartu extension di `chrome://extensions`.
 | `src/popup.ts` | Semua layar popup dan halaman backup |
 | `popup.html`, `popup.css` | Struktur dan tampilan popup (terang dan gelap) |
 | `manifest.json` | Pengaturan extension (Manifest V3) |
+| `icons/` | Logo extension: `icon.svg` dan PNG 16, 32, 48, 128 px |
 | `test/*.test.mjs` | Tes TOTP, enkripsi, dan backup |
 
 > **Jangan ubah atau hapus field `key` di `manifest.json`.** Field ini mengunci ID extension ke `fnbcfmaolmjgdhmholimgpfijjlchkho`, di mana pun foldernya. Data akun dan passkey Touch ID terikat ke ID ini. Kalau ID berubah, extension terlihat seperti baru, dan akun lama tidak bisa diakses.

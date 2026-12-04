@@ -1,14 +1,27 @@
 {
   "manifest_version": 3,
-  "name": "Mini Authenticator",
+  "name": "2FA-WEB Authenticator",
   "version": "0.1.0",
-  "description": "TOTP 2FA codes, Google Authenticator compatible.",
+  "description": "2FA codes in your browser, unlocked with Touch ID and encrypted on your Mac. Google Authenticator compatible.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7bEESXyeH0ck0m1p6BLb9BKzEWhlyhabAn5M8HQNZPUeuxqxpWfgn8oaHF8pGVyFRsvR4zkbgVdEsgLcU0krIEUliC75cLLLGnWbTX/uJaGgl+GF8HKu98LIzCEU4o009mR9l+sNUxjbHV3u7/SFr1SsLYoni1dMy9whDhp/i2yG8vzn8tpXHm5nMA+qa343mfm5SmU/DNPtVzQo2jsOXirUM5GkAcS/06dsaBNNEzzDW1yBWlAwVzUrulFHLC1qtHCX57jjQrKNgTFKyljhly0NlVzViozRLaObNuRtNIxnieh7oNTZZPuwzkhM+VyRYnBQGpGrwZrAWJsMhOnOuQIDAQAB",
   "permissions": [
     "storage",
     "activeTab"
   ],
   "action": {
+    "default_title": "2FA-WEB",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    },
     "default_popup": "popup.html"
+  },
+  "short_name": "2FA-WEB",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
   }
 }
