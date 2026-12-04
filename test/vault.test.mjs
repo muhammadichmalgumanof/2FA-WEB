@@ -1,12 +1,17 @@
 // Run: npm test
 import assert from 'node:assert';
 import {
-  createVault, exportKey, importKey, newRecoveryCode, normalizeRecoveryCode, seal, setPassword,
-  unlockWithPassword, unlockWithRecovery, unseal,
+  addPassword, addTouchId, createVault, exportKey, importKey, newRecoveryCode, normalizeRecoveryCode, removeTouchId, seal,
+  setPassword, unlockWithPassword, unlockWithRecovery, unlockWithTouchId, unseal,
 } from '../dist/vault.js';
 
 const accounts = [{ name: 'GitHub', secret: 'JBSWY3DPEHPK3PXP' }];
-const { vault, key, recoveryCode } = await createVault('rahasia123', accounts);
+const created = await createVault(accounts);
+const key = created.key;
+// A new vault has no way to be opened until a password or Touch ID is added.
+await assert.rejects(unlockWithPassword('rahasia123', created.vault));
+await assert.rejects(unlockWithRecovery('AAAA', created.vault));
+const { vault, recoveryCode } = await addPassword(created.vault, key, 'rahasia123');
 
 // Recovery code: 32 base32 characters in 8 groups of 4, different every time.
 assert.match(recoveryCode, /^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$/);
@@ -50,4 +55,29 @@ assert.equal((await unlockWithRecovery(recoveryCode, resealed)).value.length, 2)
 const bytes = Buffer.from(vault.data, 'base64');
 bytes[0] ^= 1;
 await assert.rejects(unseal(key, { ...vault, data: bytes.toString('base64') }));
+
+// Touch ID: a PRF output wraps a third copy of the data key.
+const prf = crypto.getRandomValues(new Uint8Array(32));
+const withTouch = await addTouchId(vault, key, 'cred-id', 'prf-salt', prf);
+assert.ok(!JSON.stringify(withTouch).includes(Buffer.from(prf).toString('base64')), 'PRF output not stored');
+assert.deepEqual((await unlockWithTouchId(withTouch, prf)).value, accounts);
+await assert.rejects(unlockWithTouchId(withTouch, crypto.getRandomValues(new Uint8Array(32))));
+await assert.rejects(unlockWithTouchId(vault, prf), 'no Touch ID set up');
+// Saving accounts and changing the password keep Touch ID working.
+const touchResealed = await setPassword(await seal(key, withTouch, []), key, 'lainlain1');
+assert.deepEqual((await unlockWithTouchId(touchResealed, prf)).value, []);
+// Touch ID only, no password: opens with Touch ID, cannot be turned off.
+const touchOnly = await addTouchId(created.vault, key, 'cred-id', 'prf-salt', prf);
+assert.deepEqual((await unlockWithTouchId(touchOnly, prf)).value, accounts);
+assert.throws(() => removeTouchId(touchOnly), /password/);
+// Adding a backup password later gives a recovery code, and all three ways work.
+const backup = await addPassword(touchOnly, key, 'cadangan1');
+assert.match(backup.recoveryCode, /^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$/);
+assert.deepEqual((await unlockWithTouchId(backup.vault, prf)).value, accounts);
+assert.deepEqual((await unlockWithPassword('cadangan1', backup.vault)).value, accounts);
+assert.deepEqual((await unlockWithRecovery(backup.recoveryCode, backup.vault)).value, accounts);
+// Turning it off removes it, and the password still works.
+const off = removeTouchId(withTouch);
+assert.equal(off.touchId, undefined);
+assert.deepEqual((await unlockWithPassword('rahasia123', off)).value, accounts);
 console.log('vault ok');

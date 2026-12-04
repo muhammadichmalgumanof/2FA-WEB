@@ -1,9 +1,12 @@
 /**
- * Password-based encryption for the stored accounts, with a recovery code.
+ * Encryption for the stored accounts.
  * The accounts are sealed with a random data key (AES-256-GCM).
- * The data key is stored twice, each copy wrapped by a key derived from a secret with PBKDF2-SHA256.
- * One copy opens with the password. The other opens with the recovery code.
+ * The data key is stored in up to three wrapped copies, one per way to open the vault.
+ * Touch ID wraps it with a key from a passkey's PRF output.
+ * The password and the recovery code wrap it with keys derived by PBKDF2-SHA256.
+ * The password and the recovery code are always added together.
  * So a forgotten password can be replaced without losing the accounts.
+ * At least one of Touch ID or the password must exist, or the vault could never be opened again.
  */
 
 /** OWASP 2023 recommendation for PBKDF2-HMAC-SHA256. */
@@ -16,11 +19,23 @@ export interface Wrapped {
   data: string;
 }
 
+/**
+ * The data key wrapped by a key from a passkey's PRF output (Touch ID).
+ * No PBKDF2 salt is needed, because the PRF output is already a random 32-byte secret.
+ */
+export interface TouchIdWrap {
+  credId: string;
+  prfSalt: string;
+  iv: string;
+  data: string;
+}
+
 /** What is kept in chrome.storage.local. */
 export interface Vault {
   iterations: number;
-  password: Wrapped;
-  recovery: Wrapped;
+  password?: Wrapped;
+  recovery?: Wrapped;
+  touchId?: TouchIdWrap;
   iv: string;
   data: string;
 }
@@ -59,20 +74,35 @@ async function deriveWrapKey(secret: string, salt: Uint8Array<ArrayBuffer>, iter
     base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 
-async function wrap(dataKey: CryptoKey, secret: string, iterations: number): Promise<Wrapped> {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const kek = await deriveWrapKey(secret, salt, iterations);
-  const raw = await crypto.subtle.exportKey('raw', dataKey);
-  const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, kek, raw));
-  return { salt: toB64(salt), iv: toB64(iv), data: toB64(data) };
+/** Turns a PRF output into a wrapping key with HKDF-SHA256, so the raw PRF bytes are never used as a key directly. */
+async function prfWrapKey(prfOutput: BufferSource): Promise<CryptoKey> {
+  const base = await crypto.subtle.importKey('raw', prfOutput, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: new TextEncoder().encode('2fa-web touch id') },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 
-/** Throws when the secret is wrong, because the AES-GCM tag does not match. */
-async function unwrap(w: Wrapped, secret: string, iterations: number): Promise<CryptoKey> {
-  const kek = await deriveWrapKey(secret, fromB64(w.salt), iterations);
+async function wrapWith(kek: CryptoKey, dataKey: CryptoKey): Promise<{ iv: string; data: string }> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const raw = await crypto.subtle.exportKey('raw', dataKey);
+  const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, kek, raw));
+  return { iv: toB64(iv), data: toB64(data) };
+}
+
+/** Throws when the wrapping key is wrong, because the AES-GCM tag does not match. */
+async function unwrapWith(kek: CryptoKey, w: { iv: string; data: string }): Promise<CryptoKey> {
   const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(w.iv) }, kek, fromB64(w.data));
   return importKey(toB64(new Uint8Array(raw)));
+}
+
+async function wrap(dataKey: CryptoKey, secret: string, iterations: number): Promise<Wrapped> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const kek = await deriveWrapKey(secret, salt, iterations);
+  return { salt: toB64(salt), ...await wrapWith(kek, dataKey) };
+}
+
+async function unwrap(w: Wrapped, secret: string, iterations: number): Promise<CryptoKey> {
+  return unwrapWith(await deriveWrapKey(secret, fromB64(w.salt), iterations), w);
 }
 
 /** Encrypts the accounts with the data key. A fresh IV is used every time, as AES-GCM requires. */
@@ -89,29 +119,42 @@ export async function unseal(key: CryptoKey, vault: Vault): Promise<unknown> {
   return JSON.parse(new TextDecoder().decode(plain));
 }
 
-/** Creates a new vault. The recovery code is returned once and never stored. */
-export async function createVault(password: string, value: unknown):
-  Promise<{ vault: Vault; key: CryptoKey; recoveryCode: string }> {
+/**
+ * Creates a new vault with a fresh data key.
+ * It has no way to be opened yet. Call addPassword() or addTouchId() before storing it.
+ */
+export async function createVault(value: unknown): Promise<{ vault: Vault; key: CryptoKey }> {
   const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
-  const recoveryCode = newRecoveryCode();
-  const empty: Vault = {
-    iterations: ITERATIONS,
-    password: await wrap(key, password, ITERATIONS),
-    recovery: await wrap(key, normalizeRecoveryCode(recoveryCode), ITERATIONS),
-    iv: '',
-    data: '',
-  };
-  return { vault: await seal(key, empty, value), key, recoveryCode };
+  return { vault: await seal(key, { iterations: ITERATIONS, iv: '', data: '' }, value), key };
 }
 
-/** Opens a vault with the password. Throws when the password is wrong. */
+/**
+ * Adds a password together with a new recovery code.
+ * The recovery code is returned once and never stored.
+ */
+export async function addPassword(vault: Vault, key: CryptoKey, password: string):
+  Promise<{ vault: Vault; recoveryCode: string }> {
+  const recoveryCode = newRecoveryCode();
+  return {
+    vault: {
+      ...vault,
+      password: await wrap(key, password, vault.iterations),
+      recovery: await wrap(key, normalizeRecoveryCode(recoveryCode), vault.iterations),
+    },
+    recoveryCode,
+  };
+}
+
+/** Opens a vault with the password. Throws when the password is wrong or none is set. */
 export async function unlockWithPassword(password: string, vault: Vault): Promise<{ key: CryptoKey; value: unknown }> {
+  if (!vault.password) throw new Error('No password is set');
   const key = await unwrap(vault.password, password, vault.iterations);
   return { key, value: await unseal(key, vault) };
 }
 
-/** Opens a vault with the recovery code. Throws when the code is wrong. */
+/** Opens a vault with the recovery code. Throws when the code is wrong or none is set. */
 export async function unlockWithRecovery(code: string, vault: Vault): Promise<{ key: CryptoKey; value: unknown }> {
+  if (!vault.recovery) throw new Error('No recovery code is set');
   const key = await unwrap(vault.recovery, normalizeRecoveryCode(code), vault.iterations);
   return { key, value: await unseal(key, vault) };
 }
@@ -119,6 +162,26 @@ export async function unlockWithRecovery(code: string, vault: Vault): Promise<{ 
 /** Replaces the password. The accounts and the recovery code stay the same. */
 export async function setPassword(vault: Vault, key: CryptoKey, newPassword: string): Promise<Vault> {
   return { ...vault, password: await wrap(key, newPassword, vault.iterations) };
+}
+
+/** Adds Touch ID as a way to open the vault. Replaces any earlier Touch ID setup. */
+export async function addTouchId(vault: Vault, key: CryptoKey, credId: string, prfSalt: string,
+  prfOutput: BufferSource): Promise<Vault> {
+  return { ...vault, touchId: { credId, prfSalt, ...await wrapWith(await prfWrapKey(prfOutput), key) } };
+}
+
+/** Opens a vault with the PRF output of the Touch ID passkey. Throws when it does not match. */
+export async function unlockWithTouchId(vault: Vault, prfOutput: BufferSource): Promise<{ key: CryptoKey; value: unknown }> {
+  if (!vault.touchId) throw new Error('Touch ID is not set up');
+  const key = await unwrapWith(await prfWrapKey(prfOutput), vault.touchId);
+  return { key, value: await unseal(key, vault) };
+}
+
+/** Removes Touch ID. Refused when there is no password, because nothing could open the vault afterwards. */
+export function removeTouchId(vault: Vault): Vault {
+  if (!vault.password) throw new Error('Set a password before turning Touch ID off');
+  const { touchId: _removed, ...rest } = vault;
+  return rest;
 }
 
 export async function exportKey(key: CryptoKey): Promise<string> {

@@ -16,8 +16,12 @@
 </head>
 <body>
   <section id="setup" hidden>
-    <h3>Buat password</h3>
-    <p class="hint">Password ini mengenkripsi semua secret key. Diminta setiap kali browser dibuka.</p>
+    <h3>Kunci 2FA-WEB</h3>
+    <p class="hint">Semua secret key dienkripsi. Pilih cara membukanya.</p>
+    <p><button id="setup-touchid" type="button">Pakai Touch ID</button></p>
+    <p class="hint">Saat jendela passkey muncul, klik <b>Save another way</b>, lalu pilih <b>Apple Passwords</b>.</p>
+    <p class="warn">Tanpa password cadangan, semua akun hilang kalau passkey "2FA-WEB" terhapus dari Apple Passwords. Password cadangan bisa dibuat nanti di daftar akun.</p>
+    <p class="name">atau pakai password:</p>
     <form id="setup-form">
       <input id="setup-pass" type="password" placeholder="Password (min. 8 karakter)" minlength="8" required autocomplete="new-password">
       <input id="setup-pass2" type="password" placeholder="Ulangi password" required autocomplete="new-password">
@@ -36,12 +40,27 @@
   </section>
 
   <section id="unlock" hidden>
-    <h3>Masukkan password</h3>
-    <form id="unlock-form">
-      <input id="unlock-pass" type="password" placeholder="Password" required autocomplete="current-password">
-      <button>Buka</button>
+    <h3>Buka 2FA-WEB</h3>
+    <p><button id="touchid-unlock" type="button" hidden>Buka dengan Touch ID</button></p>
+    <div id="unlock-pass-area">
+      <form id="unlock-form">
+        <input id="unlock-pass" type="password" placeholder="Password" required autocomplete="current-password">
+        <button>Buka</button>
+      </form>
+      <p><a href="#" id="forgot" class="hint">Lupa password? Pakai kode pemulihan</a></p>
+    </div>
+    <p id="unlock-touch-only" class="hint" hidden>Belum ada password cadangan, jadi hanya bisa dibuka dengan Touch ID.</p>
+  </section>
+
+  <section id="setpass" hidden>
+    <h3>Buat password cadangan</h3>
+    <p class="hint">Dipakai kalau Touch ID tidak bisa. Setelah ini Anda juga mendapat kode pemulihan.</p>
+    <form id="setpass-form">
+      <input id="setpass-pass" type="password" placeholder="Password (min. 8 karakter)" minlength="8" required autocomplete="new-password">
+      <input id="setpass-pass2" type="password" placeholder="Ulangi password" required autocomplete="new-password">
+      <button>Simpan password</button>
     </form>
-    <p><a href="#" id="forgot" class="hint">Lupa password? Pakai kode pemulihan</a></p>
+    <p><a href="#" id="setpass-back" class="hint">Batal</a></p>
   </section>
 
   <section id="reset" hidden>
@@ -65,6 +84,11 @@
       <input id="secret" placeholder="Secret key (base32)" required autocomplete="off">
       <button>Tambah</button>
     </form>
+    <p class="hint">
+      <button id="touchid-enable" type="button" hidden>Aktifkan Touch ID</button>
+      <span id="touchid-on" hidden>Touch ID aktif. <a href="#" id="touchid-disable">Matikan</a></span>
+    </p>
+    <p><button id="setpass-open" type="button" hidden>Buat password cadangan</button></p>
   </section>
   <script type="module" src="dist/popup.js"></script>
 </body>
