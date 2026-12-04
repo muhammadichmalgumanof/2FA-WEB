@@ -19,6 +19,31 @@ export function base32Decode(input: string): Uint8Array<ArrayBuffer> {
 }
 
 /**
+ * Reads name and secret from an {@code otpauth://totp/...} URI, the content of a 2FA QR code.
+ * Only the Google Authenticator defaults are accepted (SHA1, 6 digits, 30 s), because totp() uses them.
+ * Throws on any other URI.
+ */
+export function parseOtpauth(uri: string): { name: string; secret: string } {
+  const url = new URL(uri);
+  if (url.protocol !== 'otpauth:' || url.hostname !== 'totp') {
+    throw new Error('Bukan QR code 2FA (otpauth://totp).');
+  }
+  const p = url.searchParams;
+  const secret = (p.get('secret') ?? '').replace(/\s/g, '').toUpperCase();
+  base32Decode(secret);
+  if (!secret) throw new Error('QR code tidak berisi secret.');
+  // ponytail: only default algorithm/digits/period; store them per account if a site needs other values.
+  if ((p.get('algorithm') ?? 'SHA1').toUpperCase() !== 'SHA1'
+    || (p.get('digits') ?? '6') !== '6' || (p.get('period') ?? '30') !== '30') {
+    throw new Error('Pengaturan QR ini belum didukung (hanya SHA1, 6 digit, 30 detik).');
+  }
+  const label = decodeURIComponent(url.pathname.replace(/^\/+/, ''));
+  const issuer = p.get('issuer');
+  const name = issuer && !label.startsWith(issuer + ':') ? `${issuer}:${label}` : label;
+  return { name: name || issuer || 'Tanpa nama', secret };
+}
+
+/**
  * Computes a TOTP code (RFC 6238, HMAC-SHA1, 30 s step).
  * These are the defaults Google Authenticator uses.
  */

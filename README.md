@@ -6,7 +6,8 @@ Kode dihitung dengan standar TOTP (RFC 6238: HMAC-SHA1, 6 digit, berganti tiap 3
 
 ## Fitur
 
-- Tambah akun dengan nama dan secret key (base32).
+- Scan QR code 2FA yang tampil di halaman yang sedang dibuka.
+- Tambah akun manual dengan nama dan secret key (base32).
 - Tampilkan kode 6 digit dan hitung mundur sampai kode berganti.
 - Klik kode untuk copy.
 - Hapus akun.
@@ -30,9 +31,13 @@ Hasil compile masuk ke folder `dist/`.
 
 ## Cara pakai
 
-1. Di situs yang mau diberi 2FA, buka halaman setup 2FA. Pilih opsi untuk memasukkan key secara manual (misalnya "can't scan QR code?"), lalu copy secret key-nya.
-2. Klik ikon extension, isi nama akun dan secret key, lalu klik **Tambah**.
+1. Di situs yang mau diberi 2FA, buka halaman setup 2FA sampai QR code-nya terlihat di layar.
+2. Klik ikon extension, lalu klik **Scan QR di halaman ini**. Akun langsung ditambahkan.
 3. Masukkan kode 6 digit yang muncul ke situs tersebut.
+
+Kalau scan tidak bisa, pilih opsi memasukkan key secara manual di situs itu (misalnya "can't scan QR code?"). Copy secret key-nya, lalu isi nama akun dan secret key di popup dan klik **Tambah**.
+
+Scan QR memakai `BarcodeDetector` bawaan browser. API ini tersedia di Chrome versi macOS, ChromeOS, dan Android, tapi belum di Windows dan Linux. Hanya QR dengan pengaturan standar Google Authenticator yang didukung: SHA1, 6 digit, 30 detik.
 
 ## Development
 
@@ -59,5 +64,4 @@ Belum ada backup. Kalau extension dihapus, semua akun ikut hilang. Simpan secret
 ## Rencana
 
 - Enkripsi secret key dengan password.
-- Scan QR code.
 - Backup dan restore.
