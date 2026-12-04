@@ -8,6 +8,7 @@
   --accent: #4f46e5;
   --accent-2: #0d9488;
   --accent-soft: #eef2ff;
+  --accent-text: #4338ca;
   --danger: #d70015;
   --danger-soft: #fff1f2;
   --warn-soft: #fff7ed;
@@ -28,6 +29,7 @@
     --accent: #818cf8;
     --accent-2: #2dd4bf;
     --accent-soft: #312e81;
+    --accent-text: #e0e7ff;
     --danger: #ff6961;
     --danger-soft: #3b1d1f;
     --warn-soft: #3a2a12;
@@ -55,6 +57,8 @@ body.tab { width: auto; min-height: 100vh; display: flex; justify-content: cente
 body.tab main { width: 380px; background: var(--card); border-radius: 16px; box-shadow: 0 8px 30px rgba(0, 0, 0, .08); }
 
 main { padding: 16px; }
+/* Room for the copy toast, so it does not cover the last block. */
+body:not(.tab) #main { padding-bottom: 40px; }
 section > * + * { margin-top: 12px; }
 
 h1 { font-size: 17px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
@@ -95,8 +99,8 @@ button.primary {
 }
 button.block { width: 100%; }
 button.big { padding: 11px 14px; font-size: 14px; }
-button.ghost { border: 0; background: transparent; color: var(--muted); padding: 6px; }
-button.ghost:hover { color: var(--text); background: var(--border); }
+button.ghost { padding: 5px 10px; font-size: 12px; }
+button.ghost:hover { border-color: var(--accent); filter: none; }
 
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -172,8 +176,9 @@ li .del .icon { width: 14px; height: 14px; }
 .empty { text-align: center; color: var(--muted); padding: 20px 12px; border: 1px dashed var(--border); border-radius: var(--radius); }
 
 /* Collapsible blocks */
-details { border-top: 1px solid var(--border); padding-top: 10px; }
-summary { cursor: pointer; color: var(--muted); font-weight: 500; list-style: none; display: flex; align-items: center; gap: 6px; }
+details { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
+details:hover { border-color: var(--accent); }
+summary { cursor: pointer; color: var(--text); font-weight: 500; list-style: none; display: flex; align-items: center; gap: 6px; }
 summary::-webkit-details-marker { display: none; }
 summary::before { content: "›"; display: inline-block; transition: transform .15s; }
 details[open] summary::before { transform: rotate(90deg); }
@@ -209,3 +214,7 @@ input[type=file]::file-selector-button {
   border: 1px solid var(--border); border-radius: 8px;
   background: var(--card); color: var(--text); font: inherit; font-weight: 500; cursor: pointer;
 }
+
+/* Inside a card block, fields and buttons need their own color to stand out from the card. */
+details input[type=text], details input:not([type]) { background: var(--bg); }
+details button:not(.primary) { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; }
